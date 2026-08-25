@@ -58,7 +58,7 @@ export function CourtroomSession({
   /** The ruling as it streams in, before it lands in the transcript. */
   const [streamingReply, setStreamingReply] = useState("");
   const [micAvailable, setMicAvailable] = useState(true);
-  const [judgeVoice, setJudgeVoice] = useState("astra");
+  const [judgeVoice, setJudgeVoice] = useState("godfrey");
   const [opposingVoice, setOpposingVoice] = useState("orion");
   const sector = getSector(sectorId);
 
@@ -440,6 +440,7 @@ export function CourtroomSession({
               onChange={e => setJudgeVoice(e.target.value)}
               className="rounded-md border border-stone-700 bg-stone-900 px-2 py-1 text-xs text-stone-300 outline-none focus:border-amber-600"
             >
+              <option value="godfrey">Judge: Godfrey</option>
               <option value="astra">Judge: Astra</option>
               <option value="orion">Judge: Orion</option>
               <option value="belle">Judge: Belle</option>
@@ -449,6 +450,7 @@ export function CourtroomSession({
               onChange={e => setOpposingVoice(e.target.value)}
               className="rounded-md border border-stone-700 bg-stone-900 px-2 py-1 text-xs text-stone-300 outline-none focus:border-amber-600"
             >
+              <option value="godfrey">Opposing: Godfrey</option>
               <option value="astra">Opposing: Astra</option>
               <option value="orion">Opposing: Orion</option>
               <option value="belle">Opposing: Belle</option>
