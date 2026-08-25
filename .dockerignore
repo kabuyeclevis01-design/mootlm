@@ -1,0 +1,29 @@
+# Host build output and host-arch native modules must never leak into the
+# image — better-sqlite3/onnxruntime binaries are platform-specific.
+node_modules
+.next
+out
+build
+*.tsbuildinfo
+
+# Secrets: injected at runtime by compose (env_file), never baked in.
+.env
+.env.*
+!.env.example
+
+# The corpus + knowledge base are bind-mounted at /app/data instead of copied,
+# so the image stays small and the data stays editable from the host.
+data
+
+.git
+.gitignore
+.claude
+.DS_Store
+**/.DS_Store
+npm-debug.log*
+coverage
+.vercel
+Dockerfile
+.dockerignore
+docker-compose.yml
+DOCKER.md

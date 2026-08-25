@@ -1,0 +1,33 @@
+version: '2'
+
+services:
+  mootlm:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: mootlm:latest
+    container_name: mootlm
+    # Every key lives in one file on the host and is injected at container
+    # start. Change a key -> `docker compose up -d` -> no rebuild needed.
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      # Server-side embedding model cache (Xenova/all-MiniLM-L6-v2, ~25MB).
+      HF_HOME: /root/.cache/huggingface
+      # Explicit so it is obvious where the KB is read from inside the container.
+      MOOTLM_DB_PATH: /app/data/kb.sqlite
+    ports:
+      - "3000:3000"
+    security_opt:
+      - "seccomp:unconfined"
+    volumes:
+      # The legal corpus, kb.sqlite and user uploads. Host-owned so you can
+      # back it up, rebuild it, or copy it to another machine as plain files.
+      - ./data:/app/data
+      # Survives rebuilds so the embedding model is downloaded only once.
+      - hf-cache:/root/.cache/huggingface
+    restart: unless-stopped
+
+volumes:
+  hf-cache:

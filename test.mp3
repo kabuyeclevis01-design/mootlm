@@ -1,0 +1,3 @@
+{
+	"error": "Speaker 'luna' doesn't match list of available voices for language 'eng' in model 'mist'."
+}

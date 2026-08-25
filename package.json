@@ -1,0 +1,48 @@
+{
+  "name": "mootlm",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --webpack",
+    "build": "next build --webpack",
+    "start": "next start",
+    "lint": "eslint",
+    "kb:migrate": "tsx scripts/migrate-corpus-to-sqlite.ts",
+    "kb:doctor": "tsx scripts/kb-doctor.ts",
+    "kb:bench": "tsx scripts/bench-retrieve.ts",
+    "kb:graph": "tsx scripts/build-citation-graph.ts",
+    "kb:graph-report": "tsx scripts/kb-graph-report.ts",
+    "kb:test": "tsx scripts/test-citations.ts && tsx scripts/test-case-matching.ts && tsx scripts/test-robots-gate.ts && tsx scripts/bench-retrieve.ts && tsx scripts/bench-graph-expand.ts"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "3.5.1",
+    "@met4citizen/talkinghead": "^1.7.0",
+    "@react-three/drei": "^10.7.7",
+    "@react-three/fiber": "^9.6.1",
+    "better-sqlite3": "^11.10.0",
+    "cheerio": "^1.2.0",
+    "kokoro-js": "^1.2.1",
+    "next": "16.2.10",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "sqlite-vec": "^0.1.9",
+    "three": "^0.185.1",
+    "unpdf": "^1.8.1",
+    "zustand": "^5.0.14"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.2.10",
+    "tailwindcss": "^4",
+    "tsx": "^4.23.0"
+  },
+  "overrides": {
+    "@huggingface/transformers": "3.5.1",
+    "onnxruntime-node": "1.14.0"
+  }
+}

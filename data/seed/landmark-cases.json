@@ -1,0 +1,86 @@
+[
+  {
+    "name": "Uganda v Commissioner of Prisons, ex parte Matovu",
+    "citation": "[1966] EA 514 (HC Uganda)",
+    "sectors": ["constitutional"],
+    "summary": "Foundational Ugandan constitutional case on the validity of the 1966 Constitution. The High Court, drawing on Kelsen's theory, held that a successful revolution can found a new legal order. Widely cited on constitutional supremacy, legality and the effect of extra-constitutional change.",
+    "url": "https://ulii.org"
+  },
+  {
+    "name": "Attorney General v Salvatori Abuki",
+    "citation": "Constitutional Appeal No. 1 of 1998 (SC Uganda)",
+    "sectors": ["constitutional", "criminal"],
+    "summary": "The Supreme Court held that a banishment (exclusion) order under the Witchcraft Act was unconstitutional: it exposed the respondent to deprivation of shelter and livelihood, amounting to cruel, inhuman and degrading treatment contrary to the 1995 Constitution.",
+    "url": "https://ulii.org"
+  },
+  {
+    "name": "Charles Onyango-Obbo & Andrew Mwenda v Attorney General",
+    "citation": "Constitutional Appeal No. 2 of 2002 (SC Uganda, 2004)",
+    "sectors": ["constitutional", "criminal"],
+    "summary": "The Supreme Court struck down the offence of publication of false news under s. 50 of the Penal Code Act as an unjustifiable limitation of freedom of expression under Article 29, applying the Article 43 test that limitations must be acceptable and demonstrably justifiable in a free and democratic society.",
+    "url": "https://ulii.org"
+  },
+  {
+    "name": "Susan Kigula & 416 Others v Attorney General",
+    "citation": "Constitutional Appeal No. 3 of 2006 (SC Uganda, 2009)",
+    "sectors": ["constitutional", "criminal"],
+    "summary": "The Supreme Court held that the death penalty per se is constitutional in Uganda, but the mandatory death sentence is unconstitutional because it denies judicial discretion in sentencing; inordinate delay on death row raises constitutional concerns.",
+    "url": "https://ulii.org"
+  },
+  {
+    "name": "Mabirizi Kiwanuka & Others v Attorney General",
+    "citation": "Consolidated Constitutional Appeal No. 2 of 2018 (SC Uganda, 2019)",
+    "sectors": ["constitutional"],
+    "summary": "The presidential age-limit case. The Supreme Court upheld the Constitution (Amendment) Act 2018 removing presidential age limits, while affirming that constitutional amendments must comply with prescribed procedure; the judgments discuss the basic-structure doctrine's place in Ugandan law.",
+    "url": "https://ulii.org"
+  },
+  {
+    "name": "Salomon v A Salomon & Co Ltd",
+    "citation": "[1897] AC 22 (HL)",
+    "sectors": ["company"],
+    "summary": "The foundational company law authority: upon incorporation a company is a separate legal person distinct from its members, even where one person holds nearly all shares. The corporate veil is lifted only in limited circumstances. Received in Ugandan company law and cited under the Companies Act 2012.",
+    "url": "https://www.bailii.org/uk/cases/UKHL/1896/1.html"
+  },
+  {
+    "name": "Foss v Harbottle",
+    "citation": "(1843) 67 ER 189",
+    "sectors": ["company"],
+    "summary": "The proper-plaintiff rule: where a wrong is done to a company, the company itself is the proper claimant, and courts will not interfere with internal management ratifiable by the majority. Exceptions (ultra vires, fraud on the minority, special majorities) ground minority shareholder actions.",
+    "url": "https://www.bailii.org"
+  },
+  {
+    "name": "Woolmington v Director of Public Prosecutions",
+    "citation": "[1935] AC 462 (HL)",
+    "sectors": ["criminal"],
+    "summary": "The 'golden thread' of criminal law: the prosecution bears the burden of proving guilt beyond reasonable doubt; the accused bears no burden to prove innocence. Reflected in Article 28(3)(a) of the Constitution of Uganda (presumption of innocence).",
+    "url": "https://www.bailii.org"
+  },
+  {
+    "name": "Hadley v Baxendale",
+    "citation": "(1854) 9 Exch 341",
+    "sectors": ["contract"],
+    "summary": "Leading authority on remoteness of damage in contract: recoverable losses are those arising naturally from the breach or within the reasonable contemplation of both parties at contracting. Applied by Ugandan courts under the Contracts Act 2010.",
+    "url": "https://www.bailii.org"
+  },
+  {
+    "name": "Carlill v Carbolic Smoke Ball Co",
+    "citation": "[1893] 1 QB 256 (CA)",
+    "sectors": ["contract"],
+    "summary": "Classic authority on unilateral offers: an advertisement promising payment on specified conditions can constitute an offer accepted by performance, with deposit of funds evidencing intention to be bound. A staple of contract formation analysis.",
+    "url": "https://www.bailii.org"
+  },
+  {
+    "name": "Cape Brandy Syndicate v Inland Revenue Commissioners",
+    "citation": "[1921] 1 KB 64",
+    "sectors": ["tax"],
+    "summary": "Canonical statement on construing tax statutes: 'one has to look merely at what is clearly said. There is no room for any intendment... nothing is to be read in, nothing is to be implied.' Regularly cited in Ugandan tax disputes on strict construction of the Income Tax Act.",
+    "url": "https://www.bailii.org"
+  },
+  {
+    "name": "Amodu Tijani v Secretary, Southern Nigeria",
+    "citation": "[1921] 2 AC 399 (PC)",
+    "sectors": ["land"],
+    "summary": "Privy Council authority recognising customary land tenure as a legal interest deserving protection and compensation on compulsory acquisition — a cornerstone for customary tenure arguments under Articles 26 and 237 of the Constitution of Uganda and the Land Act.",
+    "url": "https://www.bailii.org"
+  }
+]
