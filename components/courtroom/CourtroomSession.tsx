@@ -58,8 +58,9 @@ export function CourtroomSession({
   /** The ruling as it streams in, before it lands in the transcript. */
   const [streamingReply, setStreamingReply] = useState("");
   const [micAvailable, setMicAvailable] = useState(true);
-  const [judgeVoice, setJudgeVoice] = useState("godfrey");
-  const [opposingVoice, setOpposingVoice] = useState("orion");
+  const [judgeVoice, setJudgeVoice] = useState("marlu");
+  const [opposingVoice, setOpposingVoice] = useState("astra");
+  const [counselVoice, setCounselVoice] = useState("godfrey");
   const sector = getSector(sectorId);
 
   useEffect(() => {
@@ -302,7 +303,7 @@ export function CourtroomSession({
       setStreamingReply(text);
 
       try {
-        const speech = await synthesize(text, "belle");
+        const speech = await synthesize(text, counselVoice);
         await playSpeech(speech);
       } catch {
         await new Promise((r) => setTimeout(r, 800));
@@ -315,7 +316,7 @@ export function CourtroomSession({
       setStatus("error", err instanceof Error ? err.message : "Simulation failed");
       busyRef.current = false;
     }
-  }, [sectorId, sessionId, setStatus, handleUtterance]);
+  }, [sectorId, sessionId, setStatus, handleUtterance, counselVoice]);
 
   useEffect(() => {
     if (mode !== "simulate") return;
@@ -434,12 +435,13 @@ export function CourtroomSession({
           </span>
         </div>
         <div className="flex items-center gap-3">
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <select 
               value={judgeVoice} 
               onChange={e => setJudgeVoice(e.target.value)}
               className="rounded-md border border-stone-700 bg-stone-900 px-2 py-1 text-xs text-stone-300 outline-none focus:border-amber-600"
             >
+              <option value="marlu">Judge: Marlu</option>
               <option value="godfrey">Judge: Godfrey</option>
               <option value="astra">Judge: Astra</option>
               <option value="orion">Judge: Orion</option>
@@ -450,10 +452,22 @@ export function CourtroomSession({
               onChange={e => setOpposingVoice(e.target.value)}
               className="rounded-md border border-stone-700 bg-stone-900 px-2 py-1 text-xs text-stone-300 outline-none focus:border-amber-600"
             >
+              <option value="marlu">Opposing: Marlu</option>
               <option value="godfrey">Opposing: Godfrey</option>
               <option value="astra">Opposing: Astra</option>
               <option value="orion">Opposing: Orion</option>
               <option value="belle">Opposing: Belle</option>
+            </select>
+            <select 
+              value={counselVoice} 
+              onChange={e => setCounselVoice(e.target.value)}
+              className="rounded-md border border-stone-700 bg-stone-900 px-2 py-1 text-xs text-stone-300 outline-none focus:border-amber-600"
+            >
+              <option value="marlu">Counsel: Marlu</option>
+              <option value="godfrey">Counsel: Godfrey</option>
+              <option value="astra">Counsel: Astra</option>
+              <option value="orion">Counsel: Orion</option>
+              <option value="belle">Counsel: Belle</option>
             </select>
           </div>
           <span className="hidden w-24 text-right text-xs text-stone-600 sm:inline">
