@@ -32,13 +32,13 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "text is required" }, { status: 400 });
   }
 
-  // Rime AI payload
+    // Rime AI payload
   const payload = {
     text: body.text,
     // Note: The frontend may send Kokoro voice names (e.g., "af_heart").
     // We pass them to Rime if present, otherwise default to a standard Rime speaker.
     speaker: body.voice || "astra", 
-    modelId: "coda",
+    modelId: "mistv2",
   };
 
   try {
