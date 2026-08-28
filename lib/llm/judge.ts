@@ -177,8 +177,13 @@ export function arcSystemPrompt(sectorId: string, problem?: MootProblem): string
   return `You are a moot court coach who has just watched a full session in ${sector?.name ?? "Ugandan law"}. Respond ONLY with a JSON object:
 {
   "overall": { "legalReasoning": <0-100>, "useOfAuthority": <0-100>, "structure": <0-100>, "responsiveness": <0-100> },
-  "arc": "<3-5 sentences on how the argument developed as a whole: whether counsel had a structure and held to it, whether they conceded too readily under pressure, whether they ever answered the bench's real question, and the single habit that would most improve their next moot>"
+  "arc": "<3-5 sentences on how the argument developed as a whole: whether counsel had a structure and held to it, whether they conceded too readily under pressure, whether they ever answered the bench's real question, and the single habit that would most improve their next moot>",
+  "verdict": {
+    "winner": "appellant" | "respondent",
+    "outcome": "<A short conclusive statement, e.g. 'Appeal Allowed', 'Appeal Dismissed', 'Appellant Convicted', 'Appellant Acquitted'>",
+    "reason": "<1-2 sentences explaining why the judge ruled this way based on counsel's legal reasoning and the authorities cited>"
+  }
 }
 ${problem ? `The moot problem: ${problem.title}. Facts: ${problem.facts} Issues: ${problem.issues.join("; ")} Counsel argued for the ${problem.side}.
-` : ""}Assess the arc, not any single exchange. The overall scores are your judgement of the performance as a whole, not an average of individual turns.`;
+` : ""}Assess the arc, not any single exchange. The overall scores are your judgement of the performance as a whole, not an average of individual turns. The verdict MUST objectively declare a winner and an outcome based on the strength of the submissions on the record.`;
 }

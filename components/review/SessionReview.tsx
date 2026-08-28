@@ -142,7 +142,37 @@ export function SessionReview({ sessionId }: { sessionId: string }) {
 
       {debrief && (
         <>
-          <section className="mt-10 grid gap-6 sm:grid-cols-2">
+          {debrief.verdict && (
+            <div
+              className={`mt-10 rounded-lg border p-6 ${
+                session?.problem?.side === debrief.verdict.winner
+                  ? "border-emerald-900/50 bg-emerald-950/20"
+                  : "border-rose-900/50 bg-rose-950/20"
+              }`}
+            >
+              <div className="flex items-start gap-4">
+                <span className="text-4xl mt-1">
+                  {session?.problem?.side === debrief.verdict.winner ? "🏆" : "⚖️"}
+                </span>
+                <div>
+                  <h2
+                    className={`text-lg font-bold uppercase tracking-wider ${
+                      session?.problem?.side === debrief.verdict.winner
+                        ? "text-emerald-400"
+                        : "text-rose-400"
+                    }`}
+                  >
+                    {session?.problem?.side === debrief.verdict.winner ? "You Won" : "You Lost"} — {debrief.verdict.outcome}
+                  </h2>
+                  <p className="mt-2 text-sm leading-relaxed text-stone-300">
+                    {debrief.verdict.reason}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <section className={`grid gap-6 sm:grid-cols-2 ${debrief.verdict ? "mt-6" : "mt-10"}`}>
             <div className="rounded-lg border border-stone-800 bg-stone-900/40 p-5">
               <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-amber-500">
                 Overall

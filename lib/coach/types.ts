@@ -52,6 +52,12 @@ export type Debrief = {
   arc: string;
   /** Authorities that were on the record but never used. */
   missedAuthorities?: Authority[];
+  /** The final verdict of the moot case based on submissions. */
+  verdict?: {
+    winner: "appellant" | "respondent";
+    outcome: string;
+    reason: string;
+  };
   generatedAt: number;
 };
 

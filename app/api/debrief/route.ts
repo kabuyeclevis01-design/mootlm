@@ -147,17 +147,19 @@ export async function POST(req: NextRequest) {
   // Arc-level pass over the whole record.
   let overall: Scores;
   let arc = "";
+  let verdict: Debrief["verdict"] = undefined;
   try {
     const result = await chat(
       [
         { role: "system", content: arcSystemPrompt(body.sectorId, body.problem) },
         { role: "user", content: renderTranscript(body.transcript) },
       ],
-      { temperature: 0.3, maxTokens: 600, jsonMode: true, timeoutMs: 30_000 }
+      { temperature: 0.3, maxTokens: 800, jsonMode: true, timeoutMs: 30_000 }
     );
-    const parsed = parseJson<{ overall?: Partial<Scores>; arc?: string }>(result.content);
+    const parsed = parseJson<{ overall?: Partial<Scores>; arc?: string; verdict?: Debrief["verdict"] }>(result.content);
     overall = clampScores(parsed.overall);
     arc = parsed.arc ?? "";
+    verdict = parsed.verdict;
   } catch (err) {
     console.warn("debrief arc pass failed:", err instanceof Error ? err.message : err);
     // Fall back to the mean of the per-exchange scores rather than failing.
@@ -171,6 +173,6 @@ export async function POST(req: NextRequest) {
     });
   }
 
-  const debrief: Debrief = { overall, exchanges, arc, generatedAt: Date.now() };
+  const debrief: Debrief = { overall, exchanges, arc, verdict, generatedAt: Date.now() };
   return NextResponse.json({ debrief });
 }
