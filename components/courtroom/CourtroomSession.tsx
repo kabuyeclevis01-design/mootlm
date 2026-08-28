@@ -27,12 +27,10 @@ const STREAMING = true;
 export function CourtroomSession({
   sessionId,
   sectorId,
-  mode = "interactive",
   difficulty = "moderate",
 }: {
   sessionId: string;
   sectorId: string;
-  mode?: "interactive" | "simulate";
   difficulty?: SessionDifficulty;
 }) {
   const judgeRef = useRef<JudgeAvatarHandle>(null);
@@ -73,7 +71,6 @@ export function CourtroomSession({
   const [micAvailable, setMicAvailable] = useState(true);
   const [judgeVoice, setJudgeVoice] = useState("marlu");
   const [opposingVoice, setOpposingVoice] = useState("astra");
-  const [counselVoice, setCounselVoice] = useState("godfrey");
   const sector = getSector(sectorId);
 
   useEffect(() => {
@@ -207,30 +204,7 @@ export function CourtroomSession({
       });
       const data = await res.json();
       if (res.ok && data.submission) {
-        if (mode === "simulate") {
-          setStreamingReply(data.submission);
-          setStatus("counsel-speaking", "Opposing counsel speaks");
-          startListening(true);
-          let full = "";
-          try {
-            for await (const speech of synthesizeStream(data.submission, opposingVoice)) {
-              if (abortRef.current) break;
-              full += speech.text + " ";
-              await playSpeech(speech);
-            }
-          } catch {
-            await new Promise((r) => setTimeout(r, 800));
-          }
-          if (abortRef.current) {
-            addEntry({ speaker: "opposing", text: (full.trim() || "...") + " [interrupted]", at: Date.now() });
-          } else {
-            addEntry({ speaker: "opposing", text: data.submission, at: Date.now() });
-            stopListening(true);
-          }
-          setStreamingReply("");
-        } else {
-          addEntry({ speaker: "opposing", text: data.submission, at: Date.now() });
-        }
+        addEntry({ speaker: "opposing", text: data.submission, at: Date.now() });
       }
     } catch {
       // The moot continues without them; the bench simply returns to counsel.
@@ -238,7 +212,7 @@ export function CourtroomSession({
       setOpposingPending(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sectorId, sessionId, mode, difficulty, addEntry, setOpposingPending, setStatus, opposingVoice]);
+  }, [sectorId, sessionId, difficulty, addEntry, setOpposingPending, setStatus, opposingVoice]);
 
   const handleUtterance = useCallback(
     async (text: string) => {
@@ -294,13 +268,7 @@ export function CourtroomSession({
           addEntry({ speaker: "judge", text: data.reply, at: Date.now() });
           setStatus("judge-speaking", "The court speaks");
           startListening(true);
-          if (mode === "simulate") {
-            setStreamingReply(data.reply);
-            await judgeRef.current?.say(data.reply, { voice: judgeVoice });
-            setStreamingReply("");
-          } else {
-            await judgeRef.current?.say(data.reply, { voice: judgeVoice });
-          }
+          await judgeRef.current?.say(data.reply, { voice: judgeVoice });
           stopListening(true);
           setStatus("idle");
           return;
@@ -345,11 +313,7 @@ export function CourtroomSession({
           }
         })();
 
-        if (mode === "simulate") {
-          await judgeRef.current?.say(sentences(spoken), { voice: judgeVoice });
-        } else {
-          await judgeRef.current?.say(sentences(spoken), { voice: judgeVoice });
-        }
+        await judgeRef.current?.say(sentences(spoken), { voice: judgeVoice });
 
         setStreamingReply(full);
         setStreamingReply("");
@@ -380,79 +344,11 @@ export function CourtroomSession({
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [sectorId, sessionId, mode, difficulty, addEntry, setStatus, setAuthorities, setLatency, setMention, fetchOpposing, judgeVoice]
+    [sectorId, sessionId, difficulty, addEntry, setStatus, setAuthorities, setLatency, setMention, fetchOpposing, judgeVoice]
   );
   handleUtteranceRef.current = handleUtterance;
 
-  const simulateTurn = useCallback(async () => {
-    if (busyRef.current) return;
-    busyRef.current = true;
-    abortRef.current = false;
-    abortControllerRef.current = new AbortController();
-    setStatus("thinking", "Counsel prepares submission…");
 
-    try {
-      const state = useSession.getState();
-      const res = await fetch("/api/counsel", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: abortControllerRef.current.signal,
-        body: JSON.stringify({
-          sectorId,
-          difficulty,
-          scope: sessionId,
-          problem: state.problem ?? undefined,
-          transcript: state.transcript,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Counsel unavailable");
-
-      const text = data.submission;
-      setStatus("counsel-speaking", "Counsel speaks");
-      setStreamingReply(text);
-      startListening(true);
-      
-      let full = "";
-      try {
-        for await (const speech of synthesizeStream(text, counselVoice)) {
-          if (abortRef.current) break;
-          full += speech.text + " ";
-          await playSpeech(speech);
-        }
-      } catch {
-        await new Promise((r) => setTimeout(r, 800));
-      }
-
-      setStreamingReply("");
-      if (abortRef.current) {
-         void handleUtterance((full.trim() || "...") + " [interrupted]");
-      } else {
-         stopListening(true);
-         void handleUtterance(text);
-      }
-    } catch (err) {
-      if (err instanceof Error && err.name === "AbortError") return;
-      setStatus("error", err instanceof Error ? err.message : "Simulation failed");
-    } finally {
-      busyRef.current = false;
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sectorId, sessionId, setStatus, handleUtterance, counselVoice]);
-
-  useEffect(() => {
-    if (mode !== "simulate") return;
-    if (status !== "idle" || busyRef.current) return;
-    if (!problem) return; // wait for problem to load
-
-    const len = transcript.length;
-    // Trigger automatically ONLY if it's the counsel's turn (last speaker was judge or opposing).
-    // The very first turn (len === 0) is triggered manually via the "Start Simulation" button 
-    // to unlock the Web Audio API context.
-    if (len > 0 && (transcript[len - 1].speaker === "judge" || transcript[len - 1].speaker === "opposing")) {
-      void simulateTurn();
-    }
-  }, [mode, status, problem, transcript, simulateTurn]);
 
 
 
@@ -537,17 +433,7 @@ export function CourtroomSession({
               <option value="orion">Opposing: Orion</option>
               <option value="belle">Opposing: Belle</option>
             </select>
-            <select 
-              value={counselVoice} 
-              onChange={e => setCounselVoice(e.target.value)}
-              className="rounded-md border border-stone-700 bg-stone-900 px-2 py-1 text-xs text-stone-300 outline-none focus:border-amber-600"
-            >
-              <option value="marlu">Counsel: Marlu</option>
-              <option value="godfrey">Counsel: Godfrey</option>
-              <option value="astra">Counsel: Astra</option>
-              <option value="orion">Counsel: Orion</option>
-              <option value="belle">Counsel: Belle</option>
-            </select>
+
           </div>
           <span className="hidden w-24 text-right text-xs text-stone-600 sm:inline">
             {statusDetail || status}
@@ -603,24 +489,7 @@ export function CourtroomSession({
 
           {/* Controls */}
           <div className="absolute inset-x-0 bottom-4 flex items-center justify-center gap-3 px-6">
-            {mode === "simulate" ? (
-              transcript.length === 0 ? (
-                <button
-                  onClick={() => {
-                    unlockAudio();
-                    void simulateTurn();
-                  }}
-                  disabled={busy || status === "loading-avatar"}
-                  className="rounded-full bg-amber-500 px-8 py-4 font-medium text-stone-950 shadow-lg hover:bg-amber-400 disabled:opacity-40"
-                >
-                  Start Simulation
-                </button>
-              ) : (
-                <div className="rounded-full bg-stone-900/80 px-8 py-4 text-sm font-medium text-stone-400 shadow-lg backdrop-blur">
-                  Simulation in progress...
-                </div>
-              )
-            ) : micAvailable ? (
+            {micAvailable ? (
               <button
                 onMouseDown={startListening}
                 onMouseUp={stopListening}

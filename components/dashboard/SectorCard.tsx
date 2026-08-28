@@ -76,12 +76,7 @@ export function SectorCard({
         >
           Start moot
         </Link>
-        <Link
-          href={`/session/new?sector=${sector.id}&mode=simulate&difficulty=${difficulty}`}
-          className="rounded-md border border-stone-700 px-3 py-1.5 text-xs text-stone-300 hover:border-amber-500 hover:text-amber-300"
-        >
-          Simulation
-        </Link>
+
         <Link
           href={`/study?sector=${sector.id}`}
           className="rounded-md border border-stone-700 px-3 py-1.5 text-xs text-stone-400 hover:border-stone-500 hover:text-stone-200"
