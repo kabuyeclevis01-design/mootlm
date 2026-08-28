@@ -14,6 +14,7 @@
 // speakAudio() expects for lip-sync.
 
 export type SpeechForLipsync = {
+  text: string;
   audio: AudioBuffer;
   words: string[];
   wtimes: number[];
@@ -239,7 +240,7 @@ function toSpeech(text: string, samples: Float32Array, sampleRate: number): Spee
   const rms = Math.sqrt(sumSq / (samples.length || 1));
   logRemote(`[TTS] Audio RMS amplitude: ${rms}`);
   
-  return { audio: buffer, ...estimateTimings(text, durationMs) };
+  return { text, audio: buffer, ...estimateTimings(text, durationMs) };
 }
 
 /** Rough sentence split, for callers that hand over a whole block of text. */
@@ -307,6 +308,18 @@ export function unlockAudio() {
   }
 }
 
+const activeSources = new Set<AudioBufferSourceNode>();
+
+export function abortAllSpeech() {
+  logRemote(`[TTS] Aborting ${activeSources.size} active audio sources...`);
+  for (const source of activeSources) {
+    try {
+      source.stop();
+    } catch {}
+  }
+  activeSources.clear();
+}
+
 /** Helper to play SpeechForLipsync directly without a talking head.
  *  `speed` adjusts playback rate (default 1.15 — slightly faster for tighter
  *  simulation pacing without sounding unnatural). */
@@ -321,10 +334,13 @@ export function playSpeech(speech: SpeechForLipsync, speed = 1.15): Promise<void
       source.playbackRate.value = speed;
       source.connect(ctx.destination);
       
+      activeSources.add(source);
+
       let finished = false;
       const finish = () => {
         if (finished) return;
         finished = true;
+        activeSources.delete(source);
         try {
           source.stop();
         } catch {}

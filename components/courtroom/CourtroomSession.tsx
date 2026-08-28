@@ -12,7 +12,7 @@ import { detectCaseMentions } from "@/lib/kb/case-mentions";
 import { CaseConfirmBar } from "./CaseConfirmBar";
 import { getSector } from "@/lib/sectors";
 import { saveSession } from "@/lib/history";
-import { synthesize, synthesizeStream, playSpeech, unlockAudio } from "@/lib/voice/tts";
+import { synthesize, synthesizeStream, playSpeech, unlockAudio, abortAllSpeech } from "@/lib/voice/tts";
 
 import type { SessionDifficulty } from "@/lib/llm/judge";
 
@@ -38,6 +38,9 @@ export function CourtroomSession({
   const judgeRef = useRef<JudgeAvatarHandle>(null);
   const recRef = useRef<ReturnType<typeof createRecognizer>>(null);
   const busyRef = useRef(false);
+  const abortRef = useRef(false);
+  const abortControllerRef = useRef<AbortController | null>(null);
+
   const {
     status,
     statusDetail,
@@ -53,6 +56,16 @@ export function CourtroomSession({
     setOpposingPending,
     setMention,
   } = useSession();
+
+  const interrupt = useCallback((interruptionText: string) => {
+    if (!["judge-speaking", "counsel-speaking"].includes(useSession.getState().status)) return;
+    abortRef.current = true;
+    abortControllerRef.current?.abort();
+    abortAllSpeech();
+    judgeRef.current?.stop();
+    setInterim(interruptionText);
+    setStatus("listening", "The court is listening…");
+  }, [setStatus]);
   const [interim, setInterim] = useState("");
   const [typed, setTyped] = useState("");
   /** The ruling as it streams in, before it lands in the transcript. */
@@ -117,12 +130,15 @@ export function CourtroomSession({
   /**
    * Fetch opposing counsel's submission and put it on the record.
    */
-  const fetchOpposing = useCallback(async () => {
+  const fetchOpposing: () => Promise<void> = useCallback(async () => {
     setOpposingPending(true);
+    abortRef.current = false;
+    abortControllerRef.current = new AbortController();
     try {
       const res = await fetch("/api/opposing", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: abortControllerRef.current.signal,
         body: JSON.stringify({
           sectorId,
           difficulty,
@@ -133,18 +149,29 @@ export function CourtroomSession({
       });
       const data = await res.json();
       if (res.ok && data.submission) {
-        addEntry({ speaker: "opposing", text: data.submission, at: Date.now() });
         if (mode === "simulate") {
           setStreamingReply(data.submission);
           setStatus("counsel-speaking", "Opposing counsel speaks");
+          startListening(true);
+          let full = "";
           try {
             for await (const speech of synthesizeStream(data.submission, opposingVoice)) {
+              if (abortRef.current) break;
+              full += speech.text + " ";
               await playSpeech(speech);
             }
           } catch {
             await new Promise((r) => setTimeout(r, 800));
           }
+          if (abortRef.current) {
+            addEntry({ speaker: "opposing", text: (full.trim() || "...") + " [interrupted]", at: Date.now() });
+          } else {
+            addEntry({ speaker: "opposing", text: data.submission, at: Date.now() });
+            stopListening(true);
+          }
           setStreamingReply("");
+        } else {
+          addEntry({ speaker: "opposing", text: data.submission, at: Date.now() });
         }
       }
     } catch {
@@ -152,6 +179,7 @@ export function CourtroomSession({
     } finally {
       setOpposingPending(false);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sectorId, sessionId, mode, difficulty, addEntry, setOpposingPending, setStatus, opposingVoice]);
 
   const handleUtterance = useCallback(
@@ -175,7 +203,10 @@ export function CourtroomSession({
         if (mention) setMention({ raw: mention.raw, name: mention.name, year: mention.year });
       });
 
+      let full = "";
       try {
+        abortRef.current = false;
+        abortControllerRef.current = new AbortController();
         const started = Date.now();
         const res = await fetch("/api/judge", {
           method: "POST",
@@ -183,6 +214,7 @@ export function CourtroomSession({
             "Content-Type": "application/json",
             Accept: STREAMING ? "text/event-stream" : "application/json",
           },
+          signal: abortControllerRef.current.signal,
           body: JSON.stringify({
             sectorId,
             difficulty,
@@ -203,6 +235,7 @@ export function CourtroomSession({
           if (data.authorities) setAuthorities(data.authorities);
           addEntry({ speaker: "judge", text: data.reply, at: Date.now() });
           setStatus("judge-speaking", "The court speaks");
+          startListening(true);
           if (mode === "simulate") {
             setStreamingReply(data.reply);
             await judgeRef.current?.say(data.reply, { voice: judgeVoice });
@@ -210,12 +243,12 @@ export function CourtroomSession({
           } else {
             await judgeRef.current?.say(data.reply, { voice: judgeVoice });
           }
+          stopListening(true);
           setStatus("idle");
           return;
         }
 
         let firstDelta = 0;
-        let full = "";
         let failure = "";
         const rawDeltas = (async function* () {
           for await (const ev of readJudgeStream(res)) {
@@ -226,6 +259,7 @@ export function CourtroomSession({
                 firstDelta = Date.now();
                 setLatency(firstDelta - started);
                 setStatus("judge-speaking", "The court speaks");
+                startListening(true);
               }
               yield ev.text;
             }
@@ -242,6 +276,7 @@ export function CourtroomSession({
               handover = true;
             }
           )) {
+            if (abortRef.current) break;
             full += piece;
             const now = Date.now();
             if (now - lastPaint > 100) {
@@ -260,27 +295,41 @@ export function CourtroomSession({
 
         setStreamingReply(full);
         setStreamingReply("");
-        if (!full.trim()) throw new Error(failure || "The bench said nothing");
-        addEntry({ speaker: "judge", text: full.trim(), at: Date.now() });
+        if (!full.trim() && !abortRef.current) throw new Error(failure || "The bench said nothing");
+        
+        if (abortRef.current) {
+          addEntry({ speaker: "judge", text: (full.trim() || "...") + " [interrupted]", at: Date.now() });
+        } else {
+          addEntry({ speaker: "judge", text: full.trim(), at: Date.now() });
+          stopListening(true);
+        }
 
-        if (handover) {
+        if (handover && !abortRef.current) {
           setStatus("idle", "Counsel for the other side replies…");
           await fetchOpposing();
+        } else if (!abortRef.current) {
+          setStatus("idle");
         }
-        setStatus("idle");
       } catch (err) {
+        if (err instanceof Error && err.name === "AbortError") {
+          if (full.trim()) addEntry({ speaker: "judge", text: full.trim() + " [interrupted]", at: Date.now() });
+          return;
+        }
         setStreamingReply("");
         setStatus("error", err instanceof Error ? err.message : "Something failed");
       } finally {
         busyRef.current = false;
       }
     },
-    [sectorId, sessionId, mode, difficulty, addEntry, setStatus, setAuthorities, setLatency, setMention, fetchOpposing]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [sectorId, sessionId, mode, difficulty, addEntry, setStatus, setAuthorities, setLatency, setMention, fetchOpposing, judgeVoice]
   );
 
   const simulateTurn = useCallback(async () => {
     if (busyRef.current) return;
     busyRef.current = true;
+    abortRef.current = false;
+    abortControllerRef.current = new AbortController();
     setStatus("thinking", "Counsel prepares submission…");
 
     try {
@@ -288,6 +337,7 @@ export function CourtroomSession({
       const res = await fetch("/api/counsel", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: abortControllerRef.current.signal,
         body: JSON.stringify({
           sectorId,
           difficulty,
@@ -302,9 +352,13 @@ export function CourtroomSession({
       const text = data.submission;
       setStatus("counsel-speaking", "Counsel speaks");
       setStreamingReply(text);
-
+      startListening(true);
+      
+      let full = "";
       try {
         for await (const speech of synthesizeStream(text, counselVoice)) {
+          if (abortRef.current) break;
+          full += speech.text + " ";
           await playSpeech(speech);
         }
       } catch {
@@ -312,12 +366,19 @@ export function CourtroomSession({
       }
 
       setStreamingReply("");
-      busyRef.current = false;
-      void handleUtterance(text);
+      if (abortRef.current) {
+         void handleUtterance((full.trim() || "...") + " [interrupted]");
+      } else {
+         stopListening(true);
+         void handleUtterance(text);
+      }
     } catch (err) {
+      if (err instanceof Error && err.name === "AbortError") return;
       setStatus("error", err instanceof Error ? err.message : "Simulation failed");
+    } finally {
       busyRef.current = false;
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sectorId, sessionId, setStatus, handleUtterance, counselVoice]);
 
   useEffect(() => {
@@ -334,17 +395,27 @@ export function CourtroomSession({
     }
   }, [mode, status, problem, transcript, simulateTurn]);
 
-  const startListening = useCallback(() => {
-    if (busyRef.current || recRef.current) return;
+  const startListening = useCallback((silent: boolean | React.SyntheticEvent = false) => {
+    const isSilent = silent === true;
+    if (recRef.current) return;
     const rec = createRecognizer({
-      onInterim: setInterim,
+      onInterim: (text) => {
+        const currentStatus = useSession.getState().status;
+        if (["judge-speaking", "counsel-speaking"].includes(currentStatus)) {
+          if (text.trim().length > 3) {
+            interrupt(text);
+          }
+        } else {
+          setInterim(text);
+        }
+      },
       onFinal: (text) => void handleUtterance(text),
       onEnd: () => {
         recRef.current = null;
         if (!busyRef.current) setStatus("idle");
       },
       onError: (err) => {
-        setStatus("error", err === "not-allowed" ? "Microphone permission denied" : `Mic error: ${err}`);
+        if (!isSilent) setStatus("error", err === "not-allowed" ? "Microphone permission denied" : `Mic error: ${err}`);
       },
     });
     if (!rec) {
@@ -352,16 +423,17 @@ export function CourtroomSession({
       return;
     }
     recRef.current = rec;
-    setStatus("listening", "The court is listening…");
-    rec.start();
-  }, [handleUtterance, setStatus]);
+    if (!isSilent) setStatus("listening", "The court is listening…");
+    try { rec.start(); } catch {}
+  }, [handleUtterance, setStatus, interrupt]);
 
-  const stopListening = useCallback(() => {
+  const stopListening = useCallback((cancel: boolean | React.SyntheticEvent = false) => {
+    const isCancel = cancel === true;
     const rec = recRef.current;
     if (!rec) return;
     // Acknowledge the release immediately — recognition finalization can lag.
-    if (!busyRef.current) setStatus("thinking", "The bench considers…");
-    rec.stop();
+    if (!busyRef.current && !isCancel) setStatus("thinking", "The bench considers…");
+    try { rec.stop(); } catch {}
     // If final results haven't arrived shortly after release, submit what we
     // heard (final + interim) rather than keep the court waiting. 250ms is a
     // floor on every turn where Chrome is slow to finalise, so it is kept
@@ -374,6 +446,10 @@ export function CourtroomSession({
       try {
         rec.abort();
       } catch {}
+      if (isCancel) {
+        if (!busyRef.current) setStatus("idle");
+        return;
+      }
       if (text) void handleUtterance(text);
       else if (!busyRef.current) setStatus("idle");
     }, 250);

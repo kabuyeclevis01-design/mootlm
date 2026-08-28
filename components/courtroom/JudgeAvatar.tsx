@@ -43,6 +43,7 @@ export type JudgeAvatarHandle = {
    */
   say(text: string | AsyncIterable<string>, options?: { delayMs?: number; voice?: string }): Promise<void>;
   setMood(mood: "neutral" | "happy" | "angry" | "sad"): void;
+  stop(): void;
 };
 
 type Props = {
@@ -185,11 +186,16 @@ export const JudgeAvatar = forwardRef<JudgeAvatarHandle, Props>(
           if (spokenText.trim()) await speakFallback(spokenText);
         }
       },
-      setMood(mood) {
+      setMood(mood: "neutral" | "happy" | "angry" | "sad") {
         try {
           headRef.current?.setMood(mood);
         } catch {}
       },
+      stop() {
+        try {
+          headRef.current?.stop();
+        } catch {}
+      }
     }));
 
     return (
