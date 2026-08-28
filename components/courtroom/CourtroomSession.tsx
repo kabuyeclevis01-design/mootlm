@@ -101,7 +101,7 @@ export function CourtroomSession({
   // opening-briefing coach call used to do this incidentally; it's gone, so
   // the first submission would otherwise pay the cold-start cost itself.
   useEffect(() => {
-    fetch("/api/warm").catch(() => {});
+    fetch("/api/warm").catch(() => { });
   }, []);
 
   // Fetch a moot problem once at session start.
@@ -157,7 +157,7 @@ export function CourtroomSession({
     }
     recRef.current = rec;
     if (!isSilent) setStatus("listening", "The court is listening…");
-    try { rec.start(); } catch {}
+    try { rec.start(); } catch { }
   }, [setStatus, interrupt]);
 
   const stopListening = useCallback((cancel: boolean | React.SyntheticEvent = false) => {
@@ -165,13 +165,13 @@ export function CourtroomSession({
     const rec = recRef.current;
     if (!rec) return;
     if (!busyRef.current && !isCancel) setStatus("thinking", "The bench considers…");
-    try { rec.stop(); } catch {}
+    try { rec.stop(); } catch { }
     setTimeout(() => {
       if (recRef.current !== rec) return;
       const text = rec.getText();
       rec.markDelivered();
       recRef.current = null;
-      try { rec.abort(); } catch {}
+      try { rec.abort(); } catch { }
       if (isCancel) {
         if (!busyRef.current) setStatus("idle");
         return;
@@ -318,7 +318,7 @@ export function CourtroomSession({
         setStreamingReply(full);
         setStreamingReply("");
         if (!full.trim() && !abortRef.current) throw new Error(failure || "The bench said nothing");
-        
+
         if (abortRef.current) {
           addEntry({ speaker: "judge", text: (full.trim() || "...") + " [interrupted]", at: Date.now() });
         } else {
@@ -394,26 +394,25 @@ export function CourtroomSession({
         <div className="flex items-center gap-2 text-sm text-stone-400">
           <span>{sector?.emoji} {sector?.name ?? "Moot Session"}</span>
           <span
-            className={`rounded-full px-2 py-0.5 text-xs font-medium border ${
-              difficulty === "easy"
-                ? "border-emerald-700/60 bg-emerald-950/40 text-emerald-300"
-                : difficulty === "supreme"
+            className={`rounded-full px-2 py-0.5 text-xs font-medium border ${difficulty === "easy"
+              ? "border-emerald-700/60 bg-emerald-950/40 text-emerald-300"
+              : difficulty === "supreme"
                 ? "border-rose-700/60 bg-rose-950/40 text-rose-300"
                 : "border-amber-700/60 bg-amber-950/40 text-amber-300"
-            }`}
+              }`}
           >
             {difficulty === "easy"
               ? "🟢 Easy"
               : difficulty === "supreme"
-              ? "🔥 Supreme"
-              : "🟡 Moderate"}
+                ? "🔥 Supreme"
+                : "🟡 Moderate"}
           </span>
         </div>
         <div className="flex items-center gap-3">
           <div className="flex flex-wrap gap-2">
 
-            <select 
-              value={opposingVoice} 
+            <select
+              value={opposingVoice}
               onChange={e => setOpposingVoice(e.target.value)}
               className="rounded-md border border-stone-700 bg-stone-900 px-2 py-1 text-xs text-stone-300 outline-none focus:border-amber-600"
             >
@@ -461,8 +460,8 @@ export function CourtroomSession({
               <div className="max-h-40 max-w-xl overflow-y-auto rounded-lg bg-black/60 px-4 py-2 text-center text-sm text-stone-200 backdrop-blur">
                 {status === "judge-speaking" || status === "counsel-speaking"
                   ? streamingReply ||
-                    [...transcript].reverse().find((t) => t.speaker === "judge")?.text ||
-                    statusDetail
+                  [...transcript].reverse().find((t) => t.speaker === "judge")?.text ||
+                  statusDetail
                   : status === "loading-avatar"
                     ? statusDetail
                     : interim || statusDetail}
@@ -486,11 +485,10 @@ export function CourtroomSession({
                 onTouchStart={startListening}
                 onTouchEnd={stopListening}
                 disabled={busy || status === "loading-avatar"}
-                className={`select-none rounded-full px-8 py-4 font-medium shadow-lg transition ${
-                  listening
-                    ? "scale-105 bg-red-600 text-white"
-                    : "bg-amber-500 text-stone-950 hover:bg-amber-400 disabled:opacity-40"
-                }`}
+                className={`select-none rounded-full px-8 py-4 font-medium shadow-lg transition ${listening
+                  ? "scale-105 bg-red-600 text-white"
+                  : "bg-amber-500 text-stone-950 hover:bg-amber-400 disabled:opacity-40"
+                  }`}
               >
                 {listening ? "Release to submit" : "Hold to address the court (or hold Space)"}
               </button>
