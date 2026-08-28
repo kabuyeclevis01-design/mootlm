@@ -267,9 +267,7 @@ export function CourtroomSession({
           if (data.authorities) setAuthorities(data.authorities);
           addEntry({ speaker: "judge", text: data.reply, at: Date.now() });
           setStatus("judge-speaking", "The court speaks");
-          startListening(true);
           await judgeRef.current?.say(data.reply, { voice: judgeVoice });
-          stopListening(true);
           setStatus("idle");
           return;
         }
@@ -285,7 +283,6 @@ export function CourtroomSession({
                 firstDelta = Date.now();
                 setLatency(firstDelta - started);
                 setStatus("judge-speaking", "The court speaks");
-                startListening(true);
               }
               yield ev.text;
             }
@@ -323,7 +320,6 @@ export function CourtroomSession({
           addEntry({ speaker: "judge", text: (full.trim() || "...") + " [interrupted]", at: Date.now() });
         } else {
           addEntry({ speaker: "judge", text: full.trim(), at: Date.now() });
-          stopListening(true);
         }
 
         if (handover && !abortRef.current) {
