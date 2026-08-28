@@ -12,7 +12,7 @@ import { detectCaseMentions } from "@/lib/kb/case-mentions";
 import { CaseConfirmBar } from "./CaseConfirmBar";
 import { getSector } from "@/lib/sectors";
 import { saveSession } from "@/lib/history";
-import { synthesize, playSpeech, unlockAudio } from "@/lib/voice/tts";
+import { synthesize, synthesizeStream, playSpeech, unlockAudio } from "@/lib/voice/tts";
 
 import type { SessionDifficulty } from "@/lib/llm/judge";
 
@@ -138,8 +138,9 @@ export function CourtroomSession({
           setStreamingReply(data.submission);
           setStatus("counsel-speaking", "Opposing counsel speaks");
           try {
-            const speech = await synthesize(data.submission, opposingVoice);
-            await playSpeech(speech);
+            for await (const speech of synthesizeStream(data.submission, opposingVoice)) {
+              await playSpeech(speech);
+            }
           } catch {
             await new Promise((r) => setTimeout(r, 800));
           }
@@ -303,8 +304,9 @@ export function CourtroomSession({
       setStreamingReply(text);
 
       try {
-        const speech = await synthesize(text, counselVoice);
-        await playSpeech(speech);
+        for await (const speech of synthesizeStream(text, counselVoice)) {
+          await playSpeech(speech);
+        }
       } catch {
         await new Promise((r) => setTimeout(r, 800));
       }
