@@ -127,6 +127,64 @@ export function CourtroomSession({
       });
   }, [sectorId, difficulty, problem, setProblem]);
 
+  const handleUtteranceRef = useRef<(text: string) => void>(undefined);
+
+  const startListening = useCallback((silent: boolean | React.SyntheticEvent = false) => {
+    const isSilent = silent === true;
+    if (recRef.current) return;
+    const rec = createRecognizer({
+      onInterim: (text) => {
+        const currentStatus = useSession.getState().status;
+        if (["judge-speaking", "counsel-speaking"].includes(currentStatus)) {
+          if (text.trim().length > 3) {
+            interrupt(text);
+          }
+        } else {
+          setInterim(text);
+        }
+      },
+      onFinal: (text) => {
+        if (handleUtteranceRef.current) handleUtteranceRef.current(text);
+      },
+      onEnd: () => {
+        recRef.current = null;
+        if (!busyRef.current) setStatus("idle");
+      },
+      onError: (err) => {
+        if (!isSilent) setStatus("error", err === "not-allowed" ? "Microphone permission denied" : `Mic error: ${err}`);
+      },
+    });
+    if (!rec) {
+      setMicAvailable(false);
+      return;
+    }
+    recRef.current = rec;
+    if (!isSilent) setStatus("listening", "The court is listening…");
+    try { rec.start(); } catch {}
+  }, [setStatus, interrupt]);
+
+  const stopListening = useCallback((cancel: boolean | React.SyntheticEvent = false) => {
+    const isCancel = cancel === true;
+    const rec = recRef.current;
+    if (!rec) return;
+    if (!busyRef.current && !isCancel) setStatus("thinking", "The bench considers…");
+    try { rec.stop(); } catch {}
+    setTimeout(() => {
+      if (recRef.current !== rec) return;
+      const text = rec.getText();
+      rec.markDelivered();
+      recRef.current = null;
+      try { rec.abort(); } catch {}
+      if (isCancel) {
+        if (!busyRef.current) setStatus("idle");
+        return;
+      }
+      if (text) {
+        if (handleUtteranceRef.current) handleUtteranceRef.current(text);
+      } else if (!busyRef.current) setStatus("idle");
+    }, 250);
+  }, [setStatus]);
+
   /**
    * Fetch opposing counsel's submission and put it on the record.
    */
@@ -324,6 +382,7 @@ export function CourtroomSession({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [sectorId, sessionId, mode, difficulty, addEntry, setStatus, setAuthorities, setLatency, setMention, fetchOpposing, judgeVoice]
   );
+  handleUtteranceRef.current = handleUtterance;
 
   const simulateTurn = useCallback(async () => {
     if (busyRef.current) return;
@@ -395,65 +454,7 @@ export function CourtroomSession({
     }
   }, [mode, status, problem, transcript, simulateTurn]);
 
-  const startListening = useCallback((silent: boolean | React.SyntheticEvent = false) => {
-    const isSilent = silent === true;
-    if (recRef.current) return;
-    const rec = createRecognizer({
-      onInterim: (text) => {
-        const currentStatus = useSession.getState().status;
-        if (["judge-speaking", "counsel-speaking"].includes(currentStatus)) {
-          if (text.trim().length > 3) {
-            interrupt(text);
-          }
-        } else {
-          setInterim(text);
-        }
-      },
-      onFinal: (text) => void handleUtterance(text),
-      onEnd: () => {
-        recRef.current = null;
-        if (!busyRef.current) setStatus("idle");
-      },
-      onError: (err) => {
-        if (!isSilent) setStatus("error", err === "not-allowed" ? "Microphone permission denied" : `Mic error: ${err}`);
-      },
-    });
-    if (!rec) {
-      setMicAvailable(false);
-      return;
-    }
-    recRef.current = rec;
-    if (!isSilent) setStatus("listening", "The court is listening…");
-    try { rec.start(); } catch {}
-  }, [handleUtterance, setStatus, interrupt]);
 
-  const stopListening = useCallback((cancel: boolean | React.SyntheticEvent = false) => {
-    const isCancel = cancel === true;
-    const rec = recRef.current;
-    if (!rec) return;
-    // Acknowledge the release immediately — recognition finalization can lag.
-    if (!busyRef.current && !isCancel) setStatus("thinking", "The bench considers…");
-    try { rec.stop(); } catch {}
-    // If final results haven't arrived shortly after release, submit what we
-    // heard (final + interim) rather than keep the court waiting. 250ms is a
-    // floor on every turn where Chrome is slow to finalise, so it is kept
-    // tight — the interim text is already accurate enough to submit.
-    setTimeout(() => {
-      if (recRef.current !== rec) return; // onend already handled it
-      const text = rec.getText();
-      rec.markDelivered();
-      recRef.current = null;
-      try {
-        rec.abort();
-      } catch {}
-      if (isCancel) {
-        if (!busyRef.current) setStatus("idle");
-        return;
-      }
-      if (text) void handleUtterance(text);
-      else if (!busyRef.current) setStatus("idle");
-    }, 250);
-  }, [handleUtterance, setStatus]);
 
   // Spacebar push-to-talk, mirroring the hold-to-speak button.
   useEffect(() => {
